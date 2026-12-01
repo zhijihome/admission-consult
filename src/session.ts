@@ -1,5 +1,6 @@
 // Session: host-authoritative sync engine over pluggable transports.
 
+import { START_NODE } from './questions';
 import { applyOp, deleteRoomLocal, loadRoom, newRoom, saveRoom } from './store';
 import {
   BcTransport,
@@ -70,7 +71,7 @@ export class Session {
       prev ?? {
         roomId: code,
         createdAt: Date.now(),
-        path: ['identity'],
+        path: [START_NODE],
         cursor: 0,
         answers: {},
         version: -1,

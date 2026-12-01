@@ -88,18 +88,18 @@ export function buildReportTxt(state: RoomState): string {
   push(`── ${t('materials', 'zh')} / ${t('materials', 'ru')} ──`);
   const matZh: string[] = [];
   const matRu: string[] = [];
-  const ids = new Set(rows.map((r) => r.nodeId));
-  if (ids.has('backgroundDocs') || ids.has('backgroundMatch')) {
-    matZh.push('本科成绩单 + 课程描述（中英文，提前发招生办预审专业匹配）');
-    matRu.push('Транскрипт + описание курсов (кит./англ., заранее на предпроверку)');
+  const byId = (id: string) => rows.find((r) => r.nodeId === id);
+  if (byId('languageConfirm')) {
+    matZh.push('HSK 4 证书；上海政法学院英文授课在读证明/成绩单');
+    matRu.push('Сертификат HSK 4; справка SHUPL об обучении на английском + транскрипт');
   }
-  if (ids.has('graduationDocs') || ids.has('graduation')) {
-    matZh.push('在读证明/预毕业证明（应届生）；毕业证+学位证入学前补交');
-    matRu.push('Справка об обучении; диплом донести до зачисления');
+  if (byId('interviewPrep')?.rec.optionKey === 'presentation') {
+    matZh.push('研究计划正式陈述（面试用）');
+    matRu.push('Официальная презентация исследовательского плана (для интервью)');
   }
-  if (ids.has('languageScore') || ids.has('language')) {
-    matZh.push('雅思/托福成绩或英文授课证明');
-    matRu.push('IELTS/TOEFL или справка об обучении на английском');
+  if (byId('scholarshipUni')?.rec.optionKey === 'yes' || byId('scholarshipCoverage')) {
+    matZh.push('奖学金申请材料（注意各项截止日期）');
+    matRu.push('Документы на стипендии (следить за дедлайнами)');
   }
   matZh.push('护照首页复印件、推荐信、个人陈述、证件照');
   matRu.push('Копия паспорта, рекомендации, мотивационное письмо, фото');
@@ -108,11 +108,12 @@ export function buildReportTxt(state: RoomState): string {
 
   push(`── ${t('actions', 'zh')} / ${t('actions', 'ru')} ──`);
   const act: [string, string][] = [];
-  const hasWritten = rows.some((r) => r.nodeId === 'written' && r.rec.optionKey !== 'refused');
-  if (!hasWritten) act.push(['向招生办发送邮件书面确认今日全部答复', 'Направить письмо в приёмную комиссию для письменного подтверждения ответов']);
+  act.push(['书面确认今日答复（尤其签证风险与语言要求两项）', 'Письменно подтвердить ответы (особенно по визе и языковым требованиям)']);
+  if (byId('brochures')?.rec.optionKey !== 'obtained') {
+    act.push(['邮件索取全部项目简章（博士项目、其他英语授课硕士）', 'Запросить по почте брошюры всех программ (PhD и другие магистратуры на английском)']);
+  }
   if (unconfirmed.length)
     act.push([`就 ${unconfirmed.length} 项未确认事项发送书面追问`, `Отправить письменный запрос по ${unconfirmed.length} неподтверждённым пунктам`]);
-  act.push(['等待/索取 2027 年正式招生简章并核对项目名称', 'Получить официальные правила 2027 и сверить название программы']);
   act.push(['按材料清单准备申请文件', 'Подготовить документы по списку']);
   for (const [zh, ru] of act) push(`  ☐ ${zh} / ${ru}`);
   push('');
