@@ -1,4 +1,4 @@
-# 留学招生咨询助手 · Помощник по поступлению
+﻿# 留学招生咨询助手 · Помощник по поступлению
 
 中俄双语的现场招生咨询记录工具。两部 iPhone 实时共享同一份咨询记录。
 Bilingual (Chinese/Russian) admission-consultation recorder. Two iPhones share one live record.
@@ -25,19 +25,19 @@ Safari 打开链接 → 分享 → **添加到主屏幕 / На экран «До
 - 所有数据同时写入本机 localStorage：刷新/重开自动恢复会话。
 
 ### 应急方案（如现场同步失败）
-任何一台手机都可「单机使用」：27 题、双语、跳转、记录、导出全部可用，数据存本机。两部手机各记一份，结束后合并 TXT 即可。
+任何一台手机都可「单机使用」：13 题、双语、跳转、记录、导出全部可用，数据存本机。两部手机各记一份，结束后合并 TXT 即可。
 
 ## 技术 · Технически
 
 - React + TypeScript + Vite + vite-plugin-pwa；部署在 GitHub Pages（`gh-pages` 分支）。
-- 题库：`src/questions.ts`（27 节点，全部中俄文案 + 选项 + next 映射）。
+- 题库：`src/questions.ts`（13 节点（题库已按用户提供的 Пустой 5.docx 替换：奖学金/面试/学术/生活/职业五类，ECUPL·SHUPL 场景），全部中俄文案 + 选项 + next 映射）。
 - 分支引擎：`src/store.ts`（walk 剪枝：改答案后不可达答案自动清除）。
 - 同步：`src/session.ts` + `src/sync.ts`（三种传输 + deflate 分块）。
 - 报告：`src/report.ts`（已确认 / 未确认 / 风险 / 材料 / 行动，双语 TXT+JSON+打印版）。
 
 ## 测试记录 · Проверено
 
-- `test/engine.test.mjs`（esbuild 打包后 `node` 直跑）：19 项断言全过 —— 起始节点、全部分支跳转、改答案剪枝、上一题/下一题、完整流程到 complete、答题前可写原话、27 节点/全部 next 有效。
+- `test/engine.test.mjs`（esbuild 打包后 `node` 直跑）：22 项断言全过 —— 起始节点、线性走查、interviewFormat=none 跳过面试准备题、改答案剪枝、上一题/下一题、完整 13 题流程到 complete、答题前可写原话、13 节点/全部 next 有效/双语齐全。
 - 图完整性脚本：27/27 节点存在，全部 `next` 指向有效节点，全部节点从 `identity` 可达。
 - 双端实测（已上线站点，两个独立页面上下文，`?nolocal` 禁用本机通道）：
   - 建房 → 邀请链接自动填码 → 加入 → 状态「已同步」✔
@@ -64,3 +64,4 @@ npm run dev        # 开发
 npm run build      # 产物到 dist/
 npx vite preview   # 本地预览构建产物
 ```
+
