@@ -38,15 +38,17 @@ export class Session {
     this.selfId = Math.random().toString(36).slice(2) + Date.now().toString(36);
   }
 
+  private static localOk() {
+    return !new URLSearchParams(location.search).has('nolocal');
+  }
+
   static createHost(code: string, hostName: string): Session {
     const prev = loadRoom(code);
     const s = new Session('host', code, hostName, prev ?? newRoom(code, hostName));
     s.state.hostName = hostName;
-    s.attach([
-      new PeerHost(code),
-      new NtfyTransport(topic(code)),
-      new BcTransport(topic(code), s.selfId),
-    ]);
+    const ts: Transport[] = [new PeerHost(code), new NtfyTransport(topic(code))];
+    if (Session.localOk()) ts.push(new BcTransport(topic(code), s.selfId));
+    s.attach(ts);
     s.heartbeat();
     return s;
   }
@@ -76,23 +78,30 @@ export class Session {
         done: false,
       },
     );
-    s.attach([new PeerGuest(code), new BcTransport(topic(code), s.selfId)]);
+    const ts: Transport[] = [new PeerGuest(code)];
+    if (Session.localOk()) ts.push(new BcTransport(topic(code), s.selfId));
+    s.attach(ts);
     // If peer doesn't deliver state quickly, add ntfy in parallel (host listens on both).
     s.timers.push(
       window.setTimeout(() => {
         if (!s.gotState) s.attach([new NtfyTransport(topic(code))]);
       }, 5000),
     );
-    // Greet until state arrives, then keep periodic ping.
+    // Greet soon after join, retry while no state, then a slow keepalive.
+    const greet = () => {
+      if (s.deleted) return;
+      s.broadcast({ k: 'hello', from: s.selfId, name: s.selfName, role: 'guest' });
+      if (!s.gotState) {
+        s.status = 'no-host';
+        s.emit();
+      }
+    };
+    s.timers.push(window.setTimeout(greet, 1500));
     s.timers.push(
       window.setInterval(() => {
-        if (s.deleted) return;
-        s.broadcast({ k: 'hello', from: s.selfId, name: s.selfName, role: 'guest' });
-        if (!s.gotState) {
-          s.status = 'no-host';
-          s.emit();
-        }
+        if (!s.gotState) greet();
       }, 6000),
+      window.setInterval(greet, 30000),
     );
     return s;
   }
@@ -208,7 +217,7 @@ export class Session {
       window.setInterval(() => {
         this.members = this.members.filter((x) => Date.now() - x.lastSeen < 5 * 60_000);
         this.pushState();
-      }, 15000),
+      }, 30000),
     );
   }
 
