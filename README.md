@@ -1,32 +1,66 @@
-# React + TypeScript + Vite
+# 留学招生咨询助手 · Помощник по поступлению
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+中俄双语的现场招生咨询记录工具。两部 iPhone 实时共享同一份咨询记录。
+Bilingual (Chinese/Russian) admission-consultation recorder. Two iPhones share one live record.
 
-Currently, two official plugins are available:
+**线上地址 / URL:** https://zhijihome.github.io/admission-consult/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 明天怎么用 · Как использовать
 
-## React Compiler
+1. **主持人 / Ведущий**：打开链接 → 输入名字 → 「创建咨询房间」。屏幕显示房间码 + 二维码 + 邀请链接。
+2. **参与者 / Участник**：用相机扫二维码（或打开邀请链接 / 手动输入房间码）→ 输入名字 → 「加入房间」。
+3. 主持人逐题提问，选老师给的答复；右上角切换语言**只影响本机**。
+   Ведущий выбирает ответы и управляет переходами; язык переключается на каждом устройстве независимо.
+4. 双方都可以填「老师原话 / Слова сотрудника」和「补充备注 / Заметка」，失焦自动保存并同步。
+5. 「上一题/下一题」回看历史；修改前面的答案会自动清理与新路径冲突的旧答案。
+6. 结束后「咨询报告 / Отчёт」→ 导出 TXT / JSON / 打印为 PDF。
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### iPhone 安装 · Установка на iPhone
+Safari 打开链接 → 分享 → **添加到主屏幕 / На экран «Домой»**。已配置 PWA（manifest + service worker + 图标 + 离线缓存）。
 
-## Expanding the Oxlint configuration
+### 同步原理 · Как работает синхронизация
+- 房间 = 随机 8 位码；主持人手机为权威数据源（host-authoritative）。
+- 传输层自动并行/回退：PeerJS 公共云 (WebRTC DataChannel) → ntfy.sh 公共 topic (SSE+POST) → 同机 BroadcastChannel。无需任何账号或密钥。
+- 参与者只能提交原话/备注；答案与跳转由主持人控制，避免路径冲突。
+- 所有数据同时写入本机 localStorage：刷新/重开自动恢复会话。
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+### 应急方案（如现场同步失败）
+任何一台手机都可「单机使用」：27 题、双语、跳转、记录、导出全部可用，数据存本机。两部手机各记一份，结束后合并 TXT 即可。
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## 技术 · Технически
+
+- React + TypeScript + Vite + vite-plugin-pwa；部署在 GitHub Pages（`gh-pages` 分支）。
+- 题库：`src/questions.ts`（27 节点，全部中俄文案 + 选项 + next 映射）。
+- 分支引擎：`src/store.ts`（walk 剪枝：改答案后不可达答案自动清除）。
+- 同步：`src/session.ts` + `src/sync.ts`（三种传输 + deflate 分块）。
+- 报告：`src/report.ts`（已确认 / 未确认 / 风险 / 材料 / 行动，双语 TXT+JSON+打印版）。
+
+## 测试记录 · Проверено
+
+- `test/engine.test.mjs`（esbuild 打包后 `node` 直跑）：19 项断言全过 —— 起始节点、全部分支跳转、改答案剪枝、上一题/下一题、完整流程到 complete、答题前可写原话、27 节点/全部 next 有效。
+- 图完整性脚本：27/27 节点存在，全部 `next` 指向有效节点，全部节点从 `identity` 可达。
+- 双端实测（已上线站点，两个独立页面上下文，`?nolocal` 禁用本机通道）：
+  - 建房 → 邀请链接自动填码 → 加入 → 状态「已同步」✔
+  - 主持人答题 → 参与者端 ~1s 内跳到下一题 ✔
+  - 参与者写俄语原话 → 主持人端即时可见 ✔
+  - 刷新参与者页面 → 自动重进房间并恢复记录 ✔
+  - 在线成员列表显示双方 ✔
+- 修改 `intake` 答案 yes→no：跳到 `alternative`，`work`/`workSelf` 旧答案被清除 ✔
+- TXT 导出含中俄对照、原话、备注、分类统计 ✔
+
+## 已知限制 · Ограничения
+
+- 传输依赖公共服务（0.peerjs.com / ntfy.sh）。PeerJS 实测可用；ntfy.sh 为兜底。若两者在现场都不通，退回单机模式（数据不丢）。
+- ntfy 通道走公共 topic，房间码随机 8 位；不要分享邀请链接给无关人。房间删除指令只信任主持人。
+- 同一 origin 的两个浏览器标签共享 localStorage（语言/恢复会话会互相影响）——真机各用各的存储，无此问题。测试时用 `?nolocal` 关闭同机通道。
+- PDF = 浏览器「打印 → 存为 PDF」，无独立 PDF 库。
+- 参与者在断网时写的内容会在恢复后下发；若主持人长时间离线，参与者端显示「等待主持人上线」。
+
+## 本地开发
+
+```bash
+npm install
+npm run dev        # 开发
+npm run build      # 产物到 dist/
+npx vite preview   # 本地预览构建产物
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
